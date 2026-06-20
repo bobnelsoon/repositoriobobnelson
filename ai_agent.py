@@ -1,103 +1,134 @@
-import os
-import json
-import anthropic
-from datetime import datetime
-
-client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+import re
 
 CATEGORIAS = [
     "Alimentação", "Transporte", "Moradia", "Saúde", "Lazer",
     "Educação", "Vestuário", "Assinaturas", "Investimentos", "Outros"
 ]
 
-TOOLS = [
-    {
-        "name": "registrar_gasto",
-        "description": "Registra um gasto financeiro do usuário",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "valor": {"type": "number", "description": "Valor do gasto em reais"},
-                "categoria": {"type": "string", "enum": CATEGORIAS, "description": "Categoria do gasto"},
-                "descricao": {"type": "string", "description": "Descrição breve do gasto"}
-            },
-            "required": ["valor", "categoria", "descricao"]
-        }
-    },
-    {
-        "name": "registrar_receita",
-        "description": "Registra uma receita ou entrada de dinheiro",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "valor": {"type": "number", "description": "Valor da receita em reais"},
-                "categoria": {"type": "string", "description": "Fonte da receita (ex: Salário, Freelance, Aluguel)"},
-                "descricao": {"type": "string", "description": "Descrição da receita"}
-            },
-            "required": ["valor", "categoria", "descricao"]
-        }
-    },
-    {
-        "name": "consultar_saldo",
-        "description": "Consulta o saldo e resumo financeiro do mês",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "mes": {"type": "string", "description": "Mês no formato YYYY-MM, padrão é o mês atual"}
-            },
-            "required": []
-        }
-    }
-]
+# Palavras-chave para categorização automática
+KEYWORDS = {
+    "Alimentação": ["mercado", "supermercado", "almoço", "jantar", "café", "lanche", "restaurante",
+                    "pizza", "hamburguer", "ifood", "rappi", "comida", "padaria", "açougue"],
+    "Transporte": ["uber", "99", "taxi", "ônibus", "metrô", "gasolina", "combustível", "estacionamento",
+                   "pedágio", "passagem", "moto", "carro"],
+    "Moradia": ["aluguel", "luz", "água", "internet", "condomínio", "gás", "iptu", "conta"],
+    "Saúde": ["farmácia", "remédio", "médico", "consulta", "exame", "plano de saúde", "academia",
+              "dentista", "hospital"],
+    "Lazer": ["cinema", "show", "viagem", "hotel", "streaming", "netflix", "spotify", "jogo",
+              "bar", "balada", "festa", "passeio"],
+    "Educação": ["curso", "livro", "faculdade", "escola", "mensalidade", "material"],
+    "Vestuário": ["roupa", "sapato", "tênis", "camiseta", "calça", "vestido", "loja"],
+    "Assinaturas": ["assinatura", "plano", "mensalidade", "anuidade"],
+    "Investimentos": ["investimento", "poupança", "ação", "fundo", "tesouro", "cripto"],
+}
+
+
+def _extrair_valor(texto: str) -> float | None:
+    """Extrai valor monetário de um texto."""
+    texto = texto.replace(",", ".")
+    # Padrões: "R$ 45", "45 reais", "45,00", "45.50"
+    padroes = [
+        r"r\$\s*(\d+(?:\.\d{1,2})?)",
+        r"(\d+(?:\.\d{1,2})?)\s*reais",
+        r"(\d+(?:\.\d{1,2})?)\s*real",
+        r"\b(\d+(?:\.\d{1,2})?)\b",
+    ]
+    for p in padroes:
+        m = re.search(p, texto.lower())
+        if m:
+            return float(m.group(1))
+    return None
+
+
+def _inferir_categoria(texto: str) -> str:
+    """Infere categoria com base em palavras-chave."""
+    texto_lower = texto.lower()
+    for cat, palavras in KEYWORDS.items():
+        if any(p in texto_lower for p in palavras):
+            return cat
+    return "Outros"
+
+
+def _extrair_descricao(texto: str) -> str:
+    """Remove valor do texto e retorna descrição limpa."""
+    texto = re.sub(r"r\$\s*\d+(?:[.,]\d{1,2})?", "", texto, flags=re.IGNORECASE)
+    texto = re.sub(r"\d+(?:[.,]\d{1,2})?\s*reais?", "", texto, flags=re.IGNORECASE)
+    # Remove palavras de ação
+    for palavra in ["gastei", "paguei", "comprei", "gasto", "gastar", "pagar", "comprar",
+                    "recebi", "ganhei", "entrou", "receber"]:
+        texto = re.sub(rf"\b{palavra}\b", "", texto, flags=re.IGNORECASE)
+    texto = re.sub(r"\s+", " ", texto).strip(" ,.")
+    return texto.capitalize() or "Sem descrição"
+
+
+# Padrões de intenção
+_GASTO = re.compile(
+    r"\b(gastei|paguei|comprei|gasto|gastar|pagar|comprar|saiu|desembolsei)\b",
+    re.IGNORECASE
+)
+_RECEITA = re.compile(
+    r"\b(recebi|ganhei|entrou|receber|salário|salario|renda|lucro|pagaram)\b",
+    re.IGNORECASE
+)
+_SALDO = re.compile(
+    r"\b(saldo|resumo|balanço|balanco|quanto gastei|quanto tenho|situação|situacao|relatório|relatorio)\b",
+    re.IGNORECASE
+)
 
 
 def processar_mensagem(user_id: int, mensagem: str, historico: list = None) -> dict:
     """
-    Processa mensagem do usuário com IA e retorna ação a executar ou resposta.
-    Retorna: {"tipo": "acao"|"texto", "acao": ..., "texto": ...}
+    Interpreta mensagem e retorna ação ou resposta de texto.
+    Retorna: {"tipo": "acao"|"texto", ...}
     """
-    mes_atual = datetime.now().strftime("%Y-%m")
-    system = f"""Você é um assistente de controle financeiro pessoal brasileiro, simpático e direto.
-Hoje é {datetime.now().strftime('%d/%m/%Y')}. Mês atual: {mes_atual}.
+    texto = mensagem.strip()
 
-Quando o usuário mencionar um gasto ou despesa, use a ferramenta registrar_gasto.
-Quando mencionar uma receita, salário ou entrada, use registrar_receita.
-Quando pedir saldo, resumo ou situação financeira, use consultar_saldo.
-Para outras perguntas, responda diretamente em português brasileiro, de forma concisa.
-Categorias disponíveis para gastos: {', '.join(CATEGORIAS)}."""
+    if _SALDO.search(texto):
+        return {"tipo": "acao", "ferramenta": "consultar_saldo", "parametros": {}}
 
-    messages = historico or []
-    messages.append({"role": "user", "content": mensagem})
+    valor = _extrair_valor(texto)
 
-    response = client.messages.create(
-        model="claude-haiku-4-5-20251001",
-        max_tokens=1024,
-        system=system,
-        tools=TOOLS,
-        messages=messages
-    )
-
-    if response.stop_reason == "tool_use":
-        tool_use = next(b for b in response.content if b.type == "tool_use")
+    if _RECEITA.search(texto) and valor:
+        descricao = _extrair_descricao(texto)
+        categoria = _inferir_categoria(texto) if _inferir_categoria(texto) != "Outros" else "Salário"
         return {
             "tipo": "acao",
-            "ferramenta": tool_use.name,
-            "parametros": tool_use.input
+            "ferramenta": "registrar_receita",
+            "parametros": {"valor": valor, "categoria": categoria, "descricao": descricao}
         }
 
-    texto = next((b.text for b in response.content if hasattr(b, "text")), "")
-    return {"tipo": "texto", "texto": texto}
+    if _GASTO.search(texto) and valor:
+        descricao = _extrair_descricao(texto)
+        categoria = _inferir_categoria(texto)
+        return {
+            "tipo": "acao",
+            "ferramenta": "registrar_gasto",
+            "parametros": {"valor": valor, "categoria": categoria, "descricao": descricao}
+        }
+
+    # Não entendeu — sugere comandos
+    if valor:
+        # Tem valor mas sem intenção clara: assume gasto
+        descricao = _extrair_descricao(texto)
+        categoria = _inferir_categoria(texto)
+        return {
+            "tipo": "acao",
+            "ferramenta": "registrar_gasto",
+            "parametros": {"valor": valor, "categoria": categoria, "descricao": descricao or texto}
+        }
+
+    return {
+        "tipo": "texto",
+        "texto": (
+            "Não entendi. Tente:\n"
+            "• _\"Gastei 50 no mercado\"_\n"
+            "• _\"Paguei 120 de aluguel\"_\n"
+            "• _\"Recebi 3000 de salário\"_\n"
+            "• _\"Qual meu saldo?\"_\n\n"
+            "Ou use /ajuda para ver os comandos."
+        )
+    }
 
 
 def categorizar_texto(descricao: str) -> str:
-    """Usa IA para sugerir categoria para uma descrição de gasto."""
-    response = client.messages.create(
-        model="claude-haiku-4-5-20251001",
-        max_tokens=50,
-        messages=[{
-            "role": "user",
-            "content": f"Classifique este gasto em uma categoria. Responda APENAS o nome da categoria, sem explicação.\nCategorias: {', '.join(CATEGORIAS)}\nGasto: {descricao}"
-        }]
-    )
-    categoria = response.content[0].text.strip()
-    return categoria if categoria in CATEGORIAS else "Outros"
+    return _inferir_categoria(descricao)
