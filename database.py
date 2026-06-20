@@ -1,8 +1,8 @@
+import os
 import sqlite3
 from datetime import datetime
 from contextlib import contextmanager
-
-DB_PATH = "financas.db"
+DB_PATH = os.path.join(os.getenv("RAILWAY_VOLUME_MOUNT_PATH", "."), "financas.db")
 
 
 @contextmanager
