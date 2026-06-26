@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Bordo — Onix Plus 2022</title>
+<style>
+  :root{
+    --asphalt:#14181C;
+    --panel:#1C2126;
+    --panel-2:#22282E;
+    --line:#30373D;
+    --text:#E8ECEF;
+    --text-dim:#8B9499;
+    --etanol:#3DBE6C;
+    --etanol-dim:#1F4A33;
+    --gasolina:#E8A23D;
+    --gasolina-dim:#4A3A1C;
+    --needle:#E14C3B;
+    --mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    --display: 'Barlow Condensed', Arial, sans-serif;
+  }
+
+  * { box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    background:var(--asphalt);
+    color:var(--text);
+    font-family: var(--mono);
+    font-size:14px;
+    line-height:1.5;
+    min-height:100vh;
+    background-image:
+      radial-gradient(circle at 20% 0%, rgba(232,162,61,0.04), transparent 40%),
+      radial-gradient(circle at 80% 100%, rgba(61,190,108,0.04), transparent 40%);
+  }
+
+  a{ color:inherit; }
+
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:28px 20px 80px;
+  }
+
+  /* ---------- HEADER / DASH CLUSTER ---------- */
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:1px solid var(--line);
+    padding-bottom:18px;
+    margin-bottom:28px;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+  .brand-eyebrow{
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:38px;
+    letter-spacing:0.01em;
+    text-transform:uppercase;
+    line-height:1;
+  }
+  h1 span{ color:var(--etanol); }
+  .route-tag{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-dim);
+    margin-top:8px;
+  }
+  .odo{
+    text-align:right;
+  }
+  .odo-label{
+    font-size:11px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    margin-bottom:4px;
+  }
+  .odo-value{
+    font-family:var(--display);
+    font-size:42px;
+    font-weight:700;
+    font-variant-numeric: tabular-nums;
+  }
+  .odo-unit{ font-size:16px; color:var(--text-dim); }
+
+  /* ---------- GAUGE ROW ---------- */
+  .gauges{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:14px;
+    margin-bottom:28px;
+  }
+  @media (max-width:880px){ .gauges{ grid-template-columns: repeat(2,1fr); } }
+
+  .gauge{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:16px 16px 14px;
+    position:relative;
+    overflow:hidden;
+  }
+  .gauge::before{
+    content:"";
+    position:absolute; top:0; left:0; width:3px; height:100%;
+    background:var(--g-accent, var(--text-dim));
+  }
+  .gauge.etanol::before{ background:var(--etanol); }
+  .gauge.gasolina::before{ background:var(--gasolina); }
+  .gauge.needle::before{ background:var(--needle); }
+  .gauge-label{
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color:var(--text-dim);
+    margin-bottom:8px;
+  }
+  .gauge-value{
+    font-family:var(--display);
+    font-size:30px;
+    font-weight:700;
+    font-variant-numeric: tabular-nums;
+  }
+  .gauge-sub{
+    font-size:11px;
+    color:var(--text-dim);
+    margin-top:4px;
+  }
+  .gauge-value.green{ color:var(--etanol); }
+  .gauge-value.amber{ color:var(--gasolina); }
+  .gauge-value.red{ color:var(--needle); }
+
+  /* ---------- SECTION TITLES ---------- */
+  .section-title{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    margin: 38px 0 14px;
+  }
+  .section-title .idx{
+    font-family:var(--display);
+    color:var(--text-dim);
+    font-size:13px;
+    letter-spacing:0.1em;
+  }
+  .section-title h2{
+    font-family:var(--display);
+    font-size:20px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    font-weight:700;
+  }
+  .section-title .rule{
+    flex:1;
+    height:1px;
+    background:var(--line);
+  }
+
+  /* ---------- COMPARATIVE BAR ---------- */
+  .compare{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:20px;
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:24px;
+  }
+  @media (max-width:700px){ .compare{ grid-template-columns:1fr; } }
+  .compare-col{ }
+  .compare-col h3{
+    font-family:var(--display);
+    font-size:15px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .dot.e{ background:var(--etanol); }
+  .dot.g{ background:var(--gasolina); }
+  .bar-row{
+    display:grid;
+    grid-template-columns: 110px 1fr 70px;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+    font-size:12.5px;
+  }
+  .bar-track{
+    height:8px;
+    background:var(--panel-2);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .bar-fill{
+    height:100%;
+    border-radius:4px;
+  }
+  .bar-fill.e{ background:var(--etanol); }
+  .bar-fill.g{ background:var(--gasolina); }
+  .verdict{
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+    font-size:12.5px;
+    color:var(--text-dim);
+    grid-column: 1 / -1;
+  }
+  .verdict strong{ color:var(--text); }
+
+  /* ---------- FORM (add entry) ---------- */
+  .entry-form{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:18px;
+    margin-bottom:10px;
+  }
+  .entry-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:12px;
+    margin-bottom:14px;
+  }
+  @media (max-width:880px){ .entry-grid{ grid-template-columns: repeat(2,1fr); } }
+  .field label{
+    display:block;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--text-dim);
+    margin-bottom:5px;
+  }
+  .field input, .field select{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:8px 10px;
+    border-radius:3px;
+    font-family:var(--mono);
+    font-size:13px;
+  }
+  .field input:focus, .field select:focus{
+    outline:none;
+    border-color:var(--etanol);
+  }
+  .form-actions{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    justify-content:flex-end;
+  }
+  .btn{
+    font-family:var(--mono);
+    font-size:12.5px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    padding:10px 18px;
+    border-radius:3px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    color:var(--text);
+    cursor:pointer;
+    transition:border-color .15s, color .15s;
+  }
+  .btn:hover{ border-color:var(--etanol); color:var(--etanol); }
+  .btn.primary{
+    background:var(--etanol-dim);
+    border-color:var(--etanol);
+    color:var(--etanol);
+  }
+  .btn.primary:hover{ background:var(--etanol); color:#0B1410; }
+  .form-msg{
+    font-size:11.5px;
+    color:var(--needle);
+    min-height:14px;
+  }
+
+  /* ---------- TABLE ---------- */
+  .table-wrap{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    overflow-x:auto;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12.5px;
+    min-width:780px;
+  }
+  thead th{
+    text-align:left;
+    padding:10px 12px;
+    text-transform:uppercase;
+    font-size:10px;
+    letter-spacing:0.08em;
+    color:var(--text-dim);
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+    position:sticky;
+    top:0;
+    background:var(--panel);
+  }
+  tbody td{
+    padding:9px 12px;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background:var(--panel-2); }
+  .fuel-tag{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:2px 8px;
+    border-radius:10px;
+    font-size:11px;
+  }
+  .fuel-tag.e{ background:var(--etanol-dim); color:var(--etanol); }
+  .fuel-tag.g{ background:var(--gasolina-dim); color:var(--gasolina); }
+  .fuel-tag.x{ background:var(--panel-2); color:var(--text-dim); }
+  .obs-cell{
+    color:var(--text-dim);
+    font-style:italic;
+    white-space:normal;
+    min-width:160px;
+  }
+  .del-btn{
+    background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:14px;
+    padding:2px 6px; border-radius:3px;
+  }
+  .del-btn:hover{ color:var(--needle); background:var(--panel-2); }
+
+  /* ---------- MAINTENANCE ---------- */
+  .maint{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:20px;
+  }
+  .maint-track{
+    height:14px;
+    background:var(--panel-2);
+    border-radius:8px;
+    overflow:hidden;
+    margin:14px 0 10px;
+    position:relative;
+  }
+  .maint-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--etanol), var(--gasolina));
+    border-radius:8px;
+    transition:width .3s;
+  }
+  .maint-labels{
+    display:flex;
+    justify-content:space-between;
+    font-size:11px;
+    color:var(--text-dim);
+  }
+  .maint-grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:14px;
+    margin-top:16px;
+  }
+  @media (max-width:700px){ .maint-grid{ grid-template-columns:1fr; } }
+  .maint-card{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:14px;
+  }
+  .maint-card h4{
+    font-family:var(--display);
+    font-size:13px;
+    text-transform:uppercase;
+    margin-bottom:6px;
+    color:var(--text-dim);
+  }
+  .maint-card .price{
+    font-family:var(--display);
+    font-size:20px;
+    font-weight:700;
+    color:var(--etanol);
+  }
+  .maint-card p{ font-size:11.5px; color:var(--text-dim); margin-top:6px; }
+
+  footer{
+    margin-top:50px;
+    padding-top:16px;
+    border-top:1px solid var(--line);
+    font-size:11px;
+    color:var(--text-dim);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+
+  .loading{ color:var(--text-dim); font-size:12px; padding:20px; text-align:center; }
+
+  @media (prefers-reduced-motion: reduce){
+    * { transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="brand-eyebrow">Onix Plus 2022 · Flex</div>
+      <h1>Painel<span>.</span>Combustível</h1>
+      <div class="route-tag">Catanduva ⇄ Mococa · 260 km por trecho</div>
+    </div>
+    <div class="odo">
+      <div class="odo-label">Hodômetro atual</div>
+      <div class="odo-value" id="odoValue">—</div>
+      <div class="odo-unit">km no painel</div>
+    </div>
+  </header>
+
+  <div class="gauges">
+    <div class="gauge needle">
+      <div class="gauge-label">Km rodados</div>
+      <div class="gauge-value" id="gKm">—</div>
+      <div class="gauge-sub" id="gKmSub">desde o primeiro registro</div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-label">Custo combustível</div>
+      <div class="gauge-value" id="gFuel">—</div>
+      <div class="gauge-sub" id="gFuelSub">acumulado</div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-label">Pedágios pagos</div>
+      <div class="gauge-value" id="gToll">—</div>
+      <div class="gauge-sub" id="gTollSub">acumulado</div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-label">Custo total</div>
+      <div class="gauge-value" id="gTotal">—</div>
+      <div class="gauge-sub" id="gTotalSub">combustível + pedágio</div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span class="idx">01</span>
+    <h2>Álcool vs Gasolina</h2>
+    <div class="rule"></div>
+  </div>
+
+  <div class="compare" id="compareBlock">
+    <div class="loading">Calculando...</div>
+  </div>
+
+  <div class="section-title">
+    <span class="idx">02</span>
+    <h2>Registrar abastecimento</h2>
+    <div class="rule"></div>
+  </div>
+
+  <div class="entry-form">
+    <div class="entry-grid">
+      <div class="field">
+        <label for="f-date">Data</label>
+        <input type="date" id="f-date">
+      </div>
+      <div class="field">
+        <label for="f-km">KM do painel</label>
+        <input type="number" id="f-km" placeholder="74622">
+      </div>
+      <div class="field">
+        <label for="f-fuel">Combustível</label>
+        <select id="f-fuel">
+          <option value="Álcool">Álcool</option>
+          <option value="Gasolina">Gasolina</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-local">Local</label>
+        <input type="text" id="f-local" placeholder="Catanduva">
+      </div>
+      <div class="field">
+        <label for="f-liters">Litros</label>
+        <input type="number" step="0.01" id="f-liters" placeholder="40.12">
+      </div>
+      <div class="field">
+        <label for="f-price">Preço por litro (R$)</label>
+        <input type="number" step="0.01" id="f-price" placeholder="3.59">
+      </div>
+      <div class="field">
+        <label for="f-toll">Pedágio (R$)</label>
+        <input type="number" step="0.01" id="f-toll" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="f-obs">Observação</label>
+        <input type="text" id="f-obs" placeholder="Volta p/ Catanduva">
+      </div>
+    </div>
+    <div class="form-actions">
+      <div class="form-msg" id="formMsg"></div>
+      <button class="btn" id="clearForm">Limpar</button>
+      <button class="btn primary" id="addEntry">+ Adicionar registro</button>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span class="idx">03</span>
+    <h2>Histórico completo</h2>
+    <div class="rule"></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>KM</th>
+          <th>Combustível</th>
+          <th>Local</th>
+          <th>Litros</th>
+          <th>R$/L</th>
+          <th>Valor pago</th>
+          <th>Pedágio</th>
+          <th>Observação</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="10" class="loading">Carregando registros...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-title">
+    <span class="idx">04</span>
+    <h2>Revisão &amp; pneus — meta 80.000 km</h2>
+    <div class="rule"></div>
+  </div>
+
+  <div class="maint">
+    <div class="maint-labels">
+      <span id="maintFrom">—</span>
+      <span id="maintRemain">—</span>
+      <span>80.000 km</span>
+    </div>
+    <div class="maint-track">
+      <div class="maint-fill" id="maintFill" style="width:0%"></div>
+    </div>
+    <div class="maint-labels">
+      <span>Última revisão (70.000 km)</span>
+      <span id="maintEta">ETA: —</span>
+      <span>Próxima revisão</span>
+    </div>
+
+    <div class="maint-grid">
+      <div class="maint-card">
+        <h4>Continental PowerContact 2</h4>
+        <div class="price">R$ 2.470</div>
+        <p>Pneu original. Maior durabilidade comprovada — já rendeu 80k km no seu carro.</p>
+      </div>
+      <div class="maint-card">
+        <h4>Goodyear EfficientGrip Perf.</h4>
+        <div class="price">R$ 2.330</div>
+        <p>Melhor consumo (Nota B Inmetro) e mais silencioso. Versão XL, mais resistente.</p>
+      </div>
+      <div class="maint-card">
+        <h4>Bridgestone Ecopia EP150</h4>
+        <div class="price">R$ 2.660</div>
+        <p>Foco em economia de combustível, menor resistência ao rolamento.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Onix Plus 2022 · 195/55 R16 · Rotina semanal ≈ 640 km</span>
+    <span id="footerCount">— registros</span>
+  </footer>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'fuel_entries';
+const TOLL_PER_TRIP = 35.82;
+
+const seedData = [
+  {date:"2026-04-30", km:69011, fuel:"Gasolina", local:"Mococa", liters:34.47, price:6.79, paid:234.09, toll:35.82, obs:"Volta p/ Catanduva"},
+  {date:"2026-05-01", km:69278, fuel:"Gasolina", local:"Catanduva", liters:11.80, price:6.49, paid:76.78, toll:0, obs:""},
+  {date:"2026-05-03", km:69409, fuel:"Gasolina", local:"Catanduva", liters:12.25, price:6.49, paid:79.50, toll:35.82, obs:"Ida p/ Mococa"},
+  {date:"2026-05-08", km:70049, fuel:"Gasolina", local:"Catanduva", liters:36.82, price:6.49, paid:238.96, toll:35.82, obs:"Volta p/ Catanduva"},
+  {date:"2026-05-10", km:70118, fuel:"Gasolina", local:"Catanduva", liters:7.079, price:6.28, paid:44.45, toll:0, obs:""},
+  {date:"2026-05-16", km:70792, fuel:"Gasolina", local:"Catanduva", liters:10.00, price:6.28, paid:62.80, toll:35.82, obs:"1 viagem, 2 abastecimentos"},
+  {date:"2026-05-16", km:70792, fuel:"Álcool", local:"Catanduva", liters:28.51, price:3.69, paid:105.23, toll:0, obs:"Início transição p/ álcool"},
+  {date:"2026-05-17", km:70860, fuel:"Álcool", local:"Catanduva", liters:6.49, price:3.69, paid:23.95, toll:0, obs:""},
+  {date:"2026-05-22", km:71468, fuel:"Álcool", local:"Catanduva", liters:42.00, price:3.59, paid:150.89, toll:0, obs:"Início álcool puro"},
+  {date:"2026-05-24", km:null, fuel:"—", local:"—", liters:0, price:0, paid:0, toll:35.82, obs:"Sem abastecimento"},
+  {date:"2026-05-28", km:71884, fuel:"Álcool", local:"Mococa", liters:15.00, price:4.19, paid:62.85, toll:0, obs:"Abastecimento parcial"},
+  {date:"2026-05-29", km:72171, fuel:"Álcool", local:"Catanduva", liters:40.67, price:3.49, paid:141.94, toll:35.82, obs:"Volta p/ Catanduva"},
+  {date:"2026-05-31", km:72285, fuel:"Álcool", local:"Catanduva", liters:13.94, price:3.59, paid:50.05, toll:35.82, obs:"Ida p/ Mococa"},
+  {date:"2026-06-03", km:72737, fuel:"Álcool", local:"Ribeirão Preto", liters:15.00, price:3.93, paid:58.95, toll:35.82, obs:"Volta antecipada (feriado)"},
+  {date:"2026-06-06", km:72936, fuel:"Álcool", local:"Catanduva", liters:39.50, price:3.59, paid:141.82, toll:35.82, obs:"Ida p/ Mococa"},
+  {date:"2026-06-11", km:73323, fuel:"Álcool", local:"Mococa", liters:25.00, price:4.19, paid:104.75, toll:35.82, obs:"Abastecimento parcial / volta"},
+  {date:"2026-06-11", km:73602, fuel:"Álcool", local:"Catanduva", liters:36.92, price:3.59, paid:132.57, toll:0, obs:"Completou tanque"},
+  {date:"2026-06-14", km:73649, fuel:"Álcool", local:"Catanduva", liters:7.28, price:3.59, paid:26.14, toll:0, obs:""},
+  {date:"2026-06-19", km:73996, fuel:"Álcool", local:"Mococa", liters:20.00, price:4.19, paid:83.80, toll:35.82, obs:"Abastecimento parcial / volta"},
+  {date:"2026-06-20", km:74278, fuel:"Álcool", local:"Catanduva", liters:40.12, price:3.59, paid:144.03, toll:0, obs:"Completou tanque"},
+  {date:"2026-06-25", km:74622, fuel:"Álcool", local:"Mococa", liters:20.00, price:4.19, paid:83.80, toll:35.82, obs:"Abastecimento parcial / volta"}
+];
+
+let entries = [];
+
+function fmtBRL(v){
+  return 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtKm(v){
+  return v.toLocaleString('pt-BR', {maximumFractionDigits:0}) + ' km';
+}
+function fmtDateBR(iso){
+  if(!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+async function loadEntries(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) throw new Error('no data yet');
+    entries = JSON.parse(raw);
+  }catch(e){
+    entries = seedData.slice();
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }catch(e2){}
+  }
+  render();
+}
+
+async function saveEntries(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  }catch(e){
+    console.error('Erro ao salvar', e);
+  }
+}
+
+function sortedEntries(){
+  return entries.slice().sort((a,b)=>{
+    if(a.date !== b.date) return a.date.localeCompare(b.date);
+    return (a.km||0) - (b.km||0);
+  });
+}
+
+function render(){
+  const list = sortedEntries();
+  renderHeader(list);
+  renderGauges(list);
+  renderCompare(list);
+  renderTable(list);
+  renderMaintenance(list);
+}
+
+function renderHeader(list){
+  const withKm = list.filter(e=>e.km);
+  const lastKm = withKm.length ? withKm[withKm.length-1].km : 0;
+  document.getElementById('odoValue').textContent = lastKm ? lastKm.toLocaleString('pt-BR') : '—';
+  document.getElementById('footerCount').textContent = list.length + ' registros';
+}
+
+function renderGauges(list){
+  const withKm = list.filter(e=>e.km);
+  const totalKm = withKm.length>1 ? (withKm[withKm.length-1].km - withKm[0].km) : 0;
+  const totalFuel = list.reduce((s,e)=>s+(e.paid||0),0);
+  const totalToll = list.reduce((s,e)=>s+(e.toll||0),0);
+
+  document.getElementById('gKm').textContent = totalKm.toLocaleString('pt-BR');
+  document.getElementById('gKmSub').textContent = withKm.length>1
+    ? `${fmtDateBR(withKm[0].date)} → ${fmtDateBR(withKm[withKm.length-1].date)}`
+    : 'sem dados suficientes';
+
+  document.getElementById('gFuel').textContent = fmtBRL(totalFuel);
+  document.getElementById('gToll').textContent = fmtBRL(totalToll);
+  document.getElementById('gTotal').textContent = fmtBRL(totalFuel+totalToll);
+}
+
+function computeFuelStats(list, fuelName){
+  const filtered = list.filter(e=>e.fuel===fuelName && e.km);
+  if(filtered.length < 2) return null;
+  const kmSpan = filtered[filtered.length-1].km - filtered[0].km;
+  const litersSum = filtered.reduce((s,e)=>s+(e.liters||0),0);
+  const paidSum = filtered.reduce((s,e)=>s+(e.paid||0),0);
+  const avgKmL = litersSum>0 ? kmSpan/litersSum : 0;
+  const avgPrice = litersSum>0 ? paidSum/litersSum : 0;
+  const costPerKm = kmSpan>0 ? paidSum/kmSpan : 0;
+  return {kmSpan, litersSum, paidSum, avgKmL, avgPrice, costPerKm, count:filtered.length};
+}
+
+function renderCompare(list){
+  const alc = computeFuelStats(list, 'Álcool');
+  const gas = computeFuelStats(list, 'Gasolina');
+  const block = document.getElementById('compareBlock');
+
+  if(!alc && !gas){
+    block.innerHTML = '<div class="loading">Sem dados suficientes ainda.</div>';
+    return;
+  }
+
+  const maxCost = Math.max(alc?alc.costPerKm:0, gas?gas.costPerKm:0, 0.01);
+
+  function col(label, stats, dotClass, barClass){
+    if(!stats) return `<div class="compare-col"><h3><span class="dot ${dotClass}"></span>${label}</h3><p style="color:var(--text-dim);font-size:12px;">Dados insuficientes para calcular média.</p></div>`;
+    const pct = (stats.costPerKm/maxCost*100).toFixed(0);
+    return `
+      <div class="compare-col">
+        <h3><span class="dot ${dotClass}"></span>${label}</h3>
+        <div class="bar-row">
+          <span>Média</span>
+          <div class="bar-track"><div class="bar-fill ${barClass}" style="width:${Math.min((stats.avgKmL/20*100),100).toFixed(0)}%"></div></div>
+          <span>${stats.avgKmL.toFixed(2)} km/l</span>
+        </div>
+        <div class="bar-row">
+          <span>Preço médio</span>
+          <div class="bar-track"><div class="bar-fill ${barClass}" style="width:${Math.min((stats.avgPrice/8*100),100).toFixed(0)}%"></div></div>
+          <span>${fmtBRL(stats.avgPrice)}</span>
+        </div>
+        <div class="bar-row">
+          <span>Custo/km</span>
+          <div class="bar-track"><div class="bar-fill ${barClass}" style="width:${pct}%"></div></div>
+          <span>${fmtBRL(stats.costPerKm)}</span>
+        </div>
+      </div>`;
+  }
+
+  let verdict = '';
+  if(alc && gas){
+    const diff = gas.costPerKm - alc.costPerKm;
+    const winner = diff > 0 ? 'Álcool' : 'Gasolina';
+    const diffAbs = Math.abs(diff);
+    const weeklyDiff = diffAbs * 640;
+    verdict = `<div class="verdict"><strong>${winner}</strong> está mais barato em <strong>${fmtBRL(diffAbs)}/km</strong> com base nos registros atuais — projetando para os 640 km semanais da sua rotina, isso equivale a <strong>${fmtBRL(weeklyDiff)} por semana</strong>.</div>`;
+  } else {
+    verdict = `<div class="verdict">Ainda faltam registros completos de um dos combustíveis para fechar a comparação direta.</div>`;
+  }
+
+  block.innerHTML = col('Álcool', alc, 'e', 'e') + col('Gasolina', gas, 'g', 'g') + verdict;
+}
+
+function fuelTag(fuel){
+  if(fuel==='Álcool') return `<span class="fuel-tag e">● Álcool</span>`;
+  if(fuel==='Gasolina') return `<span class="fuel-tag g">● Gasolina</span>`;
+  return `<span class="fuel-tag x">—</span>`;
+}
+
+function renderTable(list){
+  const tbody = document.getElementById('tableBody');
+  if(list.length===0){
+    tbody.innerHTML = '<tr><td colspan="10" class="loading">Nenhum registro ainda. Adicione um abastecimento acima.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map((e, idx)=>`
+    <tr>
+      <td>${fmtDateBR(e.date)}</td>
+      <td>${e.km ? e.km.toLocaleString('pt-BR') : '—'}</td>
+      <td>${fuelTag(e.fuel)}</td>
+      <td>${e.local||'—'}</td>
+      <td>${e.liters ? e.liters.toFixed(2)+' L' : '—'}</td>
+      <td>${e.price ? fmtBRL(e.price) : '—'}</td>
+      <td>${e.paid ? fmtBRL(e.paid) : '—'}</td>
+      <td>${e.toll ? fmtBRL(e.toll) : '—'}</td>
+      <td class="obs-cell">${e.obs||''}</td>
+      <td><button class="del-btn" data-idx="${entries.indexOf(e)}" title="Remover">✕</button></td>
+    </tr>
+  `).join('');
+
+  tbody.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const idx = parseInt(btn.dataset.idx);
+      entries.splice(idx,1);
+      await saveEntries();
+      render();
+    });
+  });
+}
+
+function renderMaintenance(list){
+  const withKm = list.filter(e=>e.km);
+  const lastKm = withKm.length ? withKm[withKm.length-1].km : 70000;
+  const baseKm = 70000;
+  const targetKm = 80000;
+  const pct = Math.max(0, Math.min(100, ((lastKm-baseKm)/(targetKm-baseKm)*100)));
+  const remaining = Math.max(0, targetKm - lastKm);
+
+  document.getElementById('maintFrom').textContent = `${baseKm.toLocaleString('pt-BR')} km`;
+  document.getElementById('maintRemain').textContent = `${remaining.toLocaleString('pt-BR')} km restantes`;
+  document.getElementById('maintFill').style.width = pct.toFixed(1)+'%';
+
+  // ETA based on average weekly km from recent entries (fallback 640 km/week)
+  let weeklyKm = 640;
+  if(withKm.length>=2){
+    const span = withKm[withKm.length-1].km - withKm[0].km;
+    const days = (new Date(withKm[withKm.length-1].date) - new Date(withKm[0].date)) / 86400000;
+    if(days>0) weeklyKm = (span/days)*7;
+  }
+  const weeksLeft = weeklyKm>0 ? remaining/weeklyKm : 0;
+  document.getElementById('maintEta').textContent = remaining<=0
+    ? 'Meta atingida'
+    : `ETA: ~${weeksLeft.toFixed(0)} semanas (≈${weeklyKm.toFixed(0)} km/sem)`;
+}
+
+document.getElementById('addEntry').addEventListener('click', async ()=>{
+  const date = document.getElementById('f-date').value;
+  const km = parseFloat(document.getElementById('f-km').value);
+  const fuel = document.getElementById('f-fuel').value;
+  const local = document.getElementById('f-local').value.trim();
+  const liters = parseFloat(document.getElementById('f-liters').value) || 0;
+  const price = parseFloat(document.getElementById('f-price').value) || 0;
+  const toll = parseFloat(document.getElementById('f-toll').value) || 0;
+  const obs = document.getElementById('f-obs').value.trim();
+  const msg = document.getElementById('formMsg');
+
+  if(!date || !km){
+    msg.textContent = 'Preencha pelo menos data e KM.';
+    return;
+  }
+  msg.textContent = '';
+
+  const paid = liters && price ? +(liters*price).toFixed(2) : 0;
+
+  entries.push({date, km, fuel, local, liters, price, paid, toll, obs});
+  await saveEntries();
+  render();
+
+  ['f-km','f-liters','f-price','f-toll','f-obs'].forEach(id=>document.getElementById(id).value='');
+});
+
+document.getElementById('clearForm').addEventListener('click', ()=>{
+  ['f-date','f-km','f-liters','f-price','f-toll','f-obs'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('formMsg').textContent='';
+});
+
+loadEntries();
+</script>
+
+</body>
+</html>
