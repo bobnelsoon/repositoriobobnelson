@@ -510,6 +510,10 @@
         <input type="number" step="0.01" id="f-toll" placeholder="0">
       </div>
       <div class="field">
+        <label>Valor total (calculado)</label>
+        <input type="text" id="f-total-preview" readonly placeholder="—" style="color:var(--etanol);font-weight:700;cursor:default;">
+      </div>
+      <div class="field">
         <label for="f-obs">Observação</label>
         <input type="text" id="f-obs" placeholder="Volta p/ Catanduva">
       </div>
@@ -808,7 +812,6 @@ function renderMaintenance(list){
   document.getElementById('maintRemain').textContent = `${remaining.toLocaleString('pt-BR')} km restantes`;
   document.getElementById('maintFill').style.width = pct.toFixed(1)+'%';
 
-  // ETA based on average weekly km from recent entries (fallback 640 km/week)
   let weeklyKm = 640;
   if(withKm.length>=2){
     const span = withKm[withKm.length-1].km - withKm[0].km;
@@ -845,12 +848,29 @@ document.getElementById('addEntry').addEventListener('click', async ()=>{
   render();
 
   ['f-km','f-liters','f-price','f-toll','f-obs'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-total-preview').value = '';
 });
 
 document.getElementById('clearForm').addEventListener('click', ()=>{
   ['f-date','f-km','f-liters','f-price','f-toll','f-obs'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-total-preview').value = '';
   document.getElementById('formMsg').textContent='';
 });
+
+function updateTotalPreview(){
+  const liters = parseFloat(document.getElementById('f-liters').value) || 0;
+  const price = parseFloat(document.getElementById('f-price').value) || 0;
+  const preview = document.getElementById('f-total-preview');
+  if(liters > 0 && price > 0){
+    const total = liters * price;
+    preview.value = fmtBRL(total) + '  (' + liters.toFixed(2) + ' L × R$ ' + price.toFixed(2) + ')';
+  } else {
+    preview.value = '';
+  }
+}
+
+document.getElementById('f-liters').addEventListener('input', updateTotalPreview);
+document.getElementById('f-price').addEventListener('input', updateTotalPreview);
 
 loadEntries();
 </script>
